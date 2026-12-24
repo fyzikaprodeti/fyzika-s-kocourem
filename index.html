@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Fyzika s kocourem Ampérem</title>
+<meta name="claude:search" content="Česká výuková aplikace fyziky pro děti od 1. do 9. třídy základní školy. Dítě si vybere třídu a téma, pustí krátký vtipný animovaný díl s kocourem Ampérem a jablkem Izákem, vyzkouší pokus s posuvníkem a odpoví na kvíz. Žluté kreslené prostředí s velkými tlačítky. Fyzika pro děti, animovaná videa, simulace, kvízy.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Vtipné animované díly, pokusy a kvízy z fyziky pro 1. až 9. třídu.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 26 12 4l16 12h8L52 4l2 22a24 22 0 1 1-44 8z' fill='%23f58a1f'/%3E%3Ccircle cx='23' cy='33' r='5'/%3E%3Ccircle cx='41' cy='33' r='5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<main id="domu">
+  <header class="hero">
+    <div>
+      <h1>Fyzika s kocourem Ampérem</h1>
+      <p>Kreslené díly, pokusy a kvízy pro celou základku. Kocour všechno zkouší, jablko Izák všechno ví.</p>
+      <a class="btn cerv" id="pokracovat" href="#svetlo-stin">Pustit první díl</a>
+      <p class="stav" id="stav"></p>
+    </div>
+    <canvas id="plakat" role="img" aria-label="Kocour sedí na zeměkouli a na hlavu mu padá jablko"></canvas>
+  </header>
+  <section class="obsah">
+    <h2 id="vyber">Do které třídy chodíš?</h2>
+    <nav class="tridy" id="tridy" aria-label="Třídy"></nav>
+    <div class="nad"><h2 id="tnazev"></h2>
+      <label class="hledat">Hledat téma <input id="hledat" type="search" placeholder="třeba magnet" autocomplete="off"></label></div>
+    <p id="tpopis"></p>
+    <div class="karty" id="karty"></div>
+  </section>
+  <footer>
+    <div>
+      <h2>Pro rodiče a učitele</h2>
+      <p>Rozdělení témat do ročníků vychází z obvyklého pořadí na českých školách. Každá škola má vlastní vzdělávací program, takže se pořadí může lišit. V 1. až 5. třídě se fyzika učí v rámci prvouky a přírodovědy.</p>
+      <p>Hodnoty v pokusech jsou zaokrouhlené a obrázky nejsou v měřítku. U domácích pokusů s teplou vodou, elektřinou nebo ostrými předměty ať je dospělý. Postup se ukládá jen v tomto prohlížeči.</p>
+    </div>
+  </footer>
+</main>
+
+<main id="dil" hidden>
+  <div class="lista"><a class="btn" id="zpet" href="#t1">Zpět na témata</a><span id="kde"></span></div>
+  <h1 id="nazev"></h1>
+  <div class="dvoje">
+    <section class="kino" id="kino" aria-label="Přehrávač">
+      <div class="prepni" role="group" aria-label="Režim">
+        <button id="mvideo" aria-pressed="true">Video</button><button id="mpokus" aria-pressed="false">Vyzkoušej si</button>
+      </div>
+      <div class="platno"><canvas id="platno" role="img"></canvas>
+        <button id="velke" aria-label="Přehrát video"><svg viewBox="0 0 24 24" width="44" height="44"><path d="M7 4v16l13-8z" fill="currentColor"/></svg></button>
+        <div id="konec" hidden><p>Konec dílu!</p><button class="btn cerv" id="kkviz">Jdu na kvíz</button><button class="btn" id="kpokus">Vyzkoušet pokus</button><button class="btn" id="kznovu">Pustit znovu</button></div>
+      </div>
+      <div class="hlasky"><canvas id="hk" aria-hidden="true"></canvas><p id="titulek" aria-live="polite"></p><canvas id="hj" aria-hidden="true"></canvas></div>
+      <div id="ovlvideo" class="ovl">
+        <div class="osa" id="osa"></div>
+        <div class="tl"><button class="btn cerv" id="hraj">Přehrát</button><button class="btn" id="hlas" aria-pressed="true">Hlas zapnutý</button><button class="btn" id="tempo" aria-pressed="false">Pomaleji</button><button class="btn" id="cela">Celá obrazovka</button></div>
+        <p id="bezhlasu" hidden>Tohle zařízení nemá český hlas, proto díl běží s titulky.</p>
+      </div>
+      <div id="ovlpokus" class="ovl" hidden></div>
+    </section>
+    <aside>
+      <section class="pamatuj"><h2>Zapamatuj si</h2><ul id="body"></ul></section>
+      <section class="doma"><h2>Zkus doma</h2><p id="doma"></p></section>
+    </aside>
+  </div>
+  <section class="kviz" id="kviz"><h2>Kvíz: získej tři hvězdy</h2><div id="otazky"></div><p id="vysledek" aria-live="polite"></p></section>
+  <nav class="dalsi" id="dalsi" aria-label="Další díly"></nav>
+</main>
+<script src="kresleni.js"></script>
+<script src="t1.js"></script>
+<script src="t6.js"></script>
+<script src="t7.js"></script>
+<script src="t8.js"></script>
+<script src="t9.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
