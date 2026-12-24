@@ -4,7 +4,7 @@
   const TRIDY = ['', 'Světlo, teplo a zvuky kolem nás.', 'Magnety, plavání, síla a první měření.', 'Z čeho jsou věci a co všechno umí voda.', 'Kompas, první obvod a chytré stroje.', 'Gravitace, vesmír a energie.', 'Částice, atomy, měření, hustota a elektřina.', 'Pohyb, síly, tlak a světlo.', 'Energie, teplo, proud a zvuk.', 'Elektromagnetismus, jádro a hvězdy.'];
 
   /* uložený postup: { id: počet hvězd }, d: zhlédnuté díly */
-  let ul = { h: {}, d: {}, r: 1 };
+  let ul = { h: {}, d: {}, r: 1, p: 0 }; // p: počet správně spočítaných příkladů
   try { ul = Object.assign(ul, JSON.parse(localStorage.getItem('fyzika-postup') || '{}')); } catch { }
   const uloz = () => { try { localStorage.setItem('fyzika-postup', JSON.stringify(ul)); } catch { } };
 
@@ -27,6 +27,7 @@
     $('tnazev').textContent = q ? 'Nalezená témata' : ul.r + '. třída';
     $('tpopis').textContent = q ? (l.length ? 'Počet dílů: ' + l.length : 'Nic takového tu není. Zkus jiné slovo, třeba voda nebo světlo.') : TRIDY[ul.r];
     $('karty').innerHTML = l.map(o => `<a href="#${o.id}"><canvas></canvas><div><h3>${o.n}</h3><span>${o.e}${q ? ' · ' + o.r + '. třída' : ''}</span>${hvezdy(ul.h[o.id] || 0)}</div></a>`).join('');
+    const np = PRIKLADY.filter(x => trida(x) === ul.r).length; $('napr').hidden = !!q || !np; $('napr').href = '#priklady-' + ul.r; $('napr').textContent = `Počítat příklady pro ${ul.r}. třídu`;
     nahledy(l);
     const hv = Object.values(ul.h).reduce((a, b) => a + b, 0), dal = TEMATA.find(o => o.r >= ul.r && !ul.d[o.id]) || TEMATA[0];
     $('stav').textContent = hv ? `Máš ${hv} z ${TEMATA.length * 3} hvězd.` : `${TEMATA.length} dílů, ${TEMATA.length * 3} hvězd k získání.`;
@@ -143,9 +144,39 @@
     };
   }
 
+  /* ---------- příklady ---------- */
+  const trida = x => TEMATA.find(y => y.id === x.id).r;
+  const cislo = s => { s = s.replace(/[\s\u00a0\u202f]/g, '').replace(/[−–]/g, '-').replace(',', '.'); return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN; };
+  const spocitano = () => { $('cstav').textContent = ul.p ? 'Spočítáno správně: ' + ul.p + '.' : ''; };
+  function pocty(el, seznam, odkaz) {
+    el.replaceChildren(...seznam.map((x, k) => {
+      const f = document.createElement('form'), id = el.id + k; f.noValidate = true;
+      f.innerHTML = `<h3>${x.n}</h3><p></p><div class="odp"><label for="${id}"></label><input id="${id}" inputmode="decimal" autocomplete="off"><span></span></div><ol></ol><output for="${id}"></output><div class="tl"><button class="btn cerv">Zkontrolovat</button><button class="btn" type="button">Poradit krok</button><button class="btn" type="button">Nová čísla</button></div>${odkaz ? `<a href="#${x.id}">Pustit díl: ${TEMATA.find(y => y.id === x.id).n}</a>` : ''}`;
+      const [zad] = f.getElementsByTagName('p'), [pole] = f.getElementsByTagName('input'), [ol] = f.getElementsByTagName('ol'), [out] = f.getElementsByTagName('output'), [, rada, nova] = f.getElementsByTagName('button');
+      let e, kr, hot;
+      const losuj = () => { const pred = e?.z; for (let i = 0; i < 20; i++) { e = x.f(); if (e.z !== pred) break; } kr = 0; hot = false; zad.textContent = e.z; f.querySelector('label').textContent = e.s + ' ='; f.querySelector('.odp span').textContent = e.j; pole.value = ''; pole.disabled = false; ol.replaceChildren(); out.textContent = ''; rada.disabled = false; };
+      const krokuj = () => { const [n, t] = [['Co známe', e.zn], ['Vzorec', e.v], ['Dosadíme', `${e.s} = ${e.d}`], ['Výsledek', `${e.s} = ${cisloText(e.o)} ${e.j}`]][kr++], li = document.createElement('li'), b = document.createElement('b'); b.textContent = n; li.append(b, t); ol.append(li); if (kr > 3) rada.disabled = true; };
+      f.onsubmit = ev => {
+        ev.preventDefault(); if (hot) return; const o1 = cislo(pole.value);
+        if (isNaN(o1)) { out.textContent = 'Napiš výsledek číslem, třeba 12,5.'; return; }
+        if (abs(o1 - e.o) <= abs(e.o) * .005 + 1e-9) { hot = true; pole.disabled = true; const sam = kr < 4; while (kr < 4) krokuj(); if (sam) { ul.p++; uloz(); spocitano(); } out.textContent = 'Správně! ' + (e.p || '') + (sam ? ' Kocour ti dává pac.' : ''); }
+        else out.textContent = 'Zatím ne. ' + (kr < 4 ? 'Zkus to znovu nebo si nech poradit krok.' : 'Podívej se na výsledek v postupu.');
+      };
+      rada.onclick = () => { krokuj(); if (kr > 3) out.textContent = 'Teď zkus nová čísla a spočítej to bez rady.'; }; nova.onclick = losuj; losuj(); return f;
+    }));
+  }
+  const cisloText = q;
+  function cviceni(r) {
+    ul.r = r; uloz(); $('domu').hidden = $('dil').hidden = true; $('cviceni').hidden = false;
+    $('cnazev').textContent = `Příklady pro ${r}. třídu`; $('ckde').textContent = r + '. třída'; $('czpet').href = '#t' + r; spocitano();
+    $('ctridy').innerHTML = [6, 7, 8, 9].map(k => `<a class="btn" href="#priklady-${k}" ${k === r ? 'aria-current="true"' : ''}>${k}. třída</a>`).join('');
+    pocty($('cpocty'), PRIKLADY.filter(x => trida(x) === r), true); scrollTo(0, 0);
+  }
+
   /* ---------- stránka dílu a adresy ---------- */
   function otevri(x) {
-    o = x; t = p = 0; ul.r = o.r; uloz(); $('domu').hidden = true; $('dil').hidden = false;
+    o = x; t = p = 0; ul.r = o.r; uloz(); $('domu').hidden = $('cviceni').hidden = true; $('dil').hidden = false;
+    const mp = PRIKLADY.filter(y => y.id === o.id); $('priklady').hidden = !mp.length; pocty($('pocty'), mp);
     $('nazev').textContent = o.n; $('kde').textContent = o.r + '. třída'; $('zpet').href = '#t' + o.r; $('platno').setAttribute('aria-label', 'Animace: ' + o.n);
     $('body').innerHTML = o.z.map(s => `<li>${s}</li>`).join(''); $('doma').textContent = o.d;
     $('osa').innerHTML = ['Úvod', ...o.l.map((_, k) => 'Scéna ' + (k + 1))].map((n, k) => `<button aria-label="${n}" data-k="${k - 1}"><i></i></button>`).join('');
@@ -154,9 +185,11 @@
     prepni('video'); osaKresli(); kviz(); scrollTo(0, 0);
   }
   function trasa() {
-    const h = location.hash.slice(1), x = TEMATA.find(q => q.id === h), m = h.match(/^t([1-9])$/);
+    const h = location.hash.slice(1), x = TEMATA.find(q => q.id === h), m = h.match(/^t([1-9])$/), mc = h.match(/^priklady-([6-9])$/);
     if (x) return otevri(x);
     if (o) { hraje = false; mlc(); tonStop(); o = null; }
+    if (mc) return cviceni(+mc[1]);
+    $('cviceni').hidden = true;
     if (m) { ul.r = +m[1]; uloz(); $('hledat').value = ''; }
     $('dil').hidden = true; $('domu').hidden = false; karty(); plakat(uvodT || 3.4);
   }

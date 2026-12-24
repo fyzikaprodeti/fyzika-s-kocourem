@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Fyzika s kocourem Ampérem</title>
-<meta name="claude:search" content="Česká výuková aplikace fyziky pro děti od 1. do 9. třídy základní školy. Dítě si vybere třídu a téma, pustí krátký vtipný animovaný díl s kocourem Ampérem a jablkem Izákem, vyzkouší pokus s posuvníkem a odpoví na kvíz. Žluté kreslené prostředí s velkými tlačítky. Fyzika pro děti, animovaná videa, simulace, kvízy.">
+<meta name="claude:search" content="Česká výuková aplikace fyziky pro děti od 1. do 9. třídy základní školy. Dítě si vybere třídu a téma, pustí krátký vtipný animovaný díl s kocourem Ampérem a jablkem Izákem, vyzkouší pokus s posuvníkem, spočítá příklady s nápovědou po krocích a odpoví na kvíz. Žluté kreslené prostředí s velkými tlačítky. Fyzika pro děti, animovaná videa, simulace, kvízy.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Vtipné animované díly, pokusy a kvízy z fyziky pro 1. až 9. třídu.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 26 12 4l16 12h8L52 4l2 22a24 22 0 1 1-44 8z' fill='%23f58a1f'/%3E%3Ccircle cx='23' cy='33' r='5'/%3E%3Ccircle cx='41' cy='33' r='5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
-<link rel="stylesheet" href="styl.css">
+<link rel="stylesheet" href="styl.css?v=2">
 </head>
 <body>
 <main id="domu">
@@ -28,6 +28,7 @@
     <div class="nad"><h2 id="tnazev"></h2>
       <label class="hledat">Hledat téma <input id="hledat" type="search" placeholder="třeba magnet" autocomplete="off"></label></div>
     <p id="tpopis"></p>
+    <a class="btn cerv" id="napr" href="#priklady-6" hidden></a>
     <div class="karty" id="karty"></div>
   </section>
   <footer>
@@ -64,15 +65,25 @@
       <section class="doma"><h2>Zkus doma</h2><p id="doma"></p></section>
     </aside>
   </div>
+  <section class="kviz" id="priklady" hidden><h2>Spočítej si</h2><p class="navod">Napiš výsledek. Když nevíš, nech si poradit po krocích.</p><div class="pocty" id="pocty"></div></section>
   <section class="kviz" id="kviz"><h2>Kvíz: získej tři hvězdy</h2><div id="otazky"></div><p id="vysledek" aria-live="polite"></p></section>
   <nav class="dalsi" id="dalsi" aria-label="Další díly"></nav>
 </main>
-<script src="kresleni.js"></script>
-<script src="t1.js"></script>
-<script src="t6.js"></script>
-<script src="t7.js"></script>
-<script src="t8.js"></script>
-<script src="t9.js"></script>
-<script src="app.js"></script>
+
+<main id="cviceni" hidden>
+  <div class="lista"><a class="btn" id="czpet" href="#t6">Zpět na témata</a><span id="ckde"></span></div>
+  <h1 id="cnazev"></h1>
+  <p class="navod">Čísla se losují, takže každý příklad můžeš počítat znovu. Když nevíš, nech si poradit po krocích. <strong id="cstav"></strong></p>
+  <nav class="volby" id="ctridy" aria-label="Příklady pro jinou třídu"></nav>
+  <div class="pocty" id="cpocty"></div>
+</main>
+<script src="kresleni.js?v=2"></script>
+<script src="t1.js?v=2"></script>
+<script src="t6.js?v=2"></script>
+<script src="t7.js?v=2"></script>
+<script src="t8.js?v=2"></script>
+<script src="t9.js?v=2"></script>
+<script src="priklady.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
