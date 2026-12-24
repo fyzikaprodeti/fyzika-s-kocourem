@@ -5,7 +5,10 @@ const INK = '#22223b', RED = '#e8384f', BLU = '#2f6fed', YEL = '#ffcf33', GRN = 
   ORA = '#f58a1f', GRY = '#9aa0ad', WAT = '#4bb3e6', WHI = '#ffffff', BRO = '#a5683a';
 const { sin, cos, abs, min, max, PI, sqrt, floor, round } = Math;
 const TEMATA = [];
-const tema = o => TEMATA.push(o);
+// po: id dílu, za který se nový díl zařadí (jinak na konec)
+const tema = o => { const k = o.po ? TEMATA.findIndex(x => x.id === o.po) : -1; k < 0 ? TEMATA.push(o) : TEMATA.splice(k + 1, 0, o); };
+const krizek = (x, y, r = 30) => { L(x - r, y - r, x + r, y + r, RED, 11); L(x + r, y - r, x - r, y + r, RED, 11); };
+const fajfka = (x, y, r = 30) => Z([[x - r, y], [x - r * .3, y + r * .7], [x + r, y - r * .8]], GRN, 12);
 const lim = (x, a = 0, b = 1) => min(b, max(a, x));
 const rnd = i => { const x = sin(i * 127.1 + 11.7) * 43758.5453; return x - floor(x); };
 const mod = (a, b) => ((a % b) + b) % b;
