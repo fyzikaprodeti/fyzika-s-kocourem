@@ -51,24 +51,31 @@
   }
 
   /* ---------- přehrávač ---------- */
-  let o = null, rezim = 'video', hraje = false, i = -1, ti = 0, t = 0, p = 0, v = 0, cil = 0, domluvil = true, pomalu = false, hlas = true, cesky = null, ton = null;
-  const TIT = 2.8, umi = 'speechSynthesis' in window;
-  const najdiHlas = () => { if (umi) cesky = speechSynthesis.getVoices().find(h => /^cs/i.test(h.lang)) || null; $('hlas').hidden = !cesky; $('bezhlasu').hidden = !!cesky; };
-  if (umi) speechSynthesis.addEventListener?.('voiceschanged', najdiHlas); najdiHlas();
-  const mlc = () => { if (umi) speechSynthesis.cancel(); };
-  let vyrok = null;
+  let o = null, rezim = 'video', hraje = false, i = -1, ti = 0, t = 0, p = 0, v = 0, cil = 0, pos = 0, pomalu = false, hlas = true, ton = null, prol = 0;
+  // namluvený díl je jeden souvislý zvuk; podle jeho času běží scény. Když se nenačte, běží čas sám s titulky.
+  const zv = new Audio(), stary = document.createElement('canvas'), PROL = .45;
+  let nejde = false, ticho = 0;
+  zv.preload = 'auto';
+  const bezZvuku = () => { nejde = true; $('bezhlasu').hidden = false; };
+  zv.addEventListener('error', () => { if (o) bezZvuku(); });
+  const mlc = () => zv.pause();
+  const rychlost = () => { zv.preservesPitch = true; zv.playbackRate = pomalu ? .8 : 1; zv.muted = !hlas; };
   function rekni() {
-    mlc(); domluvil = true; if (!hlas || !cesky || i < 0 || rezim !== 'video') return;
-    const u = vyrok = new SpeechSynthesisUtterance(o.l[i][1]); u.voice = cesky; u.lang = 'cs-CZ'; u.pitch = o.l[i][0] === 'k' ? 1.5 : .85; u.rate = pomalu ? .75 : 1;
-    domluvil = false; u.onend = u.onerror = () => { if (u === vyrok) domluvil = true; }; speechSynthesis.speak(u);
+    if (nejde) return; rychlost(); ticho = 0; if (abs(zv.currentTime - pos) > .25) zv.currentTime = pos;
+    zv.play().catch(e => { if (e.name === 'NotAllowedError') prehraj(false); else if (e.name !== 'AbortError') bezZvuku(); });
   }
-  const delka = k => k < 0 ? TIT : 1.6 + o.l[k][1].length / 14;
+  const od = k => HLAS[o.id][k + 1], delka = k => od(k + 1) - od(k);
+  const prolni = () => { const e = $('platno'); if (klid || !e.width || rezim !== 'video') return; stary.width = e.width; stary.height = e.height; stary.getContext('2d').drawImage(e, 0, 0); prol = PROL; };
   const jeKonec = () => i >= o.l.length;
-  function usek(k) { // skok na repliku k (−1 = titulky dílu)
-    i = k; ti = 0; $('konec').hidden = true;
+  function scena(k) { // plynulý přechod na repliku k (−1 = titulky dílu)
+    if (k !== i && (k < 0 || i < 0 || i >= o.l.length || (o.o && o.l[k][2] !== cil))) prolni();
+    i = k; $('konec').hidden = true;
     if (k >= 0) { const n = o.l[k][2]; if (o.o && n !== cil) t = 0; cil = n; }
     if (k <= 0) { v = cil = o.l[0][2]; }
-    titulek(); if (hraje) rekni(); else mlc();
+    titulek();
+  }
+  function usek(k) { // skok na repliku
+    scena(k); ti = 0; pos = od(k); if (!nejde && zv.readyState) zv.currentTime = pos; if (hraje) rekni();
   }
   function titulek() {
     $('titulek').textContent = rezim === 'pokus' ? (o.u ? 'Hýbej posuvníkem a sleduj, co se změní.' : 'Klikej na tlačítka a sleduj, co se změní.') : i < 0 ? o.e : o.l[min(i, o.l.length - 1)][1];
@@ -76,9 +83,9 @@
   function stavHraj() { $('hraj').textContent = hraje ? 'Pauza' : 'Přehrát'; $('velke').hidden = hraje || rezim !== 'video' || !$('konec').hidden; }
   function prehraj(ano) {
     if (ano && jeKonec()) usek(-1);
-    hraje = ano; if (umi) { if (ano) rekni(); else { vyrok = null; mlc(); domluvil = true; } } stavHraj();
+    hraje = ano; if (ano) rekni(); else mlc(); stavHraj();
   }
-  function konec() { hraje = false; i = o.l.length; $('konec').hidden = false; ul.d[o.id] = 1; uloz(); stavHraj(); osaKresli(); }
+  function konec() { hraje = false; mlc(); i = o.l.length; $('konec').hidden = false; ul.d[o.id] = 1; uloz(); stavHraj(); osaKresli(); }
   function prepni(m) {
     rezim = m; prehraj(false); $('mvideo').setAttribute('aria-pressed', m === 'video'); $('mpokus').setAttribute('aria-pressed', m === 'pokus');
     $('ovlvideo').hidden = m !== 'video'; $('ovlpokus').hidden = m === 'video'; $('konec').hidden = true; tonStop();
@@ -109,8 +116,9 @@
       const l = radky(o.e, 24), n = l.length; l.forEach((s, k) => T(s, 400, 120 + (k - (n - 1) / 2) * 60, 52, WHI));
       cat(200, 460, 1.5, { t }); apple(610, 390, 1.6, { t, r: sin(t * 2) * .1 });
     } else o.s(t, krok(o, v), p);
+    if (prol > 0) { c.globalAlpha = prol / PROL; c.drawImage(stary, 0, 0, W, H); }
     c.restore();
-    const kdo = hraje && i >= 0 && !jeKonec() ? o.l[i][0] : '', k = hraje && (ti < delka(i) - 1 || !domluvil) ? abs(sin(t * 11)) : 0;
+    const kdo = hraje && i >= 0 && !jeKonec() ? o.l[i][0] : '', k = hraje && ti < delka(i) - .45 ? abs(sin(t * 11)) : 0;
     if (plat($('hk'), 130)) { c.clearRect(0, 0, 130, 130); cat(58, 128, .98, { t, k: kdo === 'k' ? k : 0 }); }
     if (plat($('hj'), 130)) { c.clearRect(0, 0, 130, 130); apple(65, 78, 1.15, { t, k: kdo === 'j' ? k : 0, r: kdo === 'j' ? sin(t * 6) * .07 : 0 }); }
   }
@@ -120,11 +128,17 @@
     requestAnimationFrame(smycka);
     const dt = min(.05, (cas - min0) / 1000 || 0); min0 = cas;
     if (!o) { if (!klid) { uvodT += dt; if (scrollY < innerHeight) plakat(uvodT); } return; }
-    const bezi = rezim === 'pokus' || hraje;
+    prol = max(0, prol - dt); const bezi = rezim === 'pokus' || hraje;
     if (bezi) {
       const d = dt * (pomalu && rezim === 'video' ? .75 : 1); t += d; p += d * krok(o, v);
       if (o.u) { const r = (cil - v) * min(1, d * 2.6), m = o.u[3] * d * 2; v = abs(cil - v) < max(m, 1e-3) ? cil : v + (abs(r) < m ? Math.sign(cil - v) * m : r); } else v = cil;
-      if (rezim === 'video') { ti += d; const D = delka(i); if (ti > D && (domluvil || ti > D * 2.5)) i + 1 >= o.l.length ? konec() : usek(i + 1); osaKresli(); }
+      if (rezim === 'video') {
+        if (nejde) pos += dt * (pomalu ? .8 : 1);
+        else if (zv.ended) pos = od(o.l.length);
+        else { const z = zv.currentTime; if (z > pos) { pos = z; ticho = 0; } else if ((ticho += dt) > 6) bezZvuku(); }
+        let k = i; while (k < o.l.length && pos >= od(k + 1)) k++;
+        if (k >= o.l.length) konec(); else { if (k !== i) scena(k); ti = pos - od(i); } osaKresli();
+      }
     }
     kresli();
   }
@@ -175,7 +189,7 @@
 
   /* ---------- stránka dílu a adresy ---------- */
   function otevri(x) {
-    o = x; t = p = 0; ul.r = o.r; uloz(); $('domu').hidden = $('cviceni').hidden = true; $('dil').hidden = false;
+    o = x; t = p = prol = 0; hraje = false; nejde = false; $('bezhlasu').hidden = true; zv.src = `hlas/${o.id}.mp3?v=1`; ul.r = o.r; uloz(); $('domu').hidden = $('cviceni').hidden = true; $('dil').hidden = false;
     const mp = PRIKLADY.filter(y => y.id === o.id); $('priklady').hidden = !mp.length; pocty($('pocty'), mp);
     $('nazev').textContent = o.n; $('kde').textContent = o.r + '. třída'; $('zpet').href = '#t' + o.r; $('platno').setAttribute('aria-label', 'Animace: ' + o.n);
     $('body').innerHTML = o.z.map(s => `<li>${s}</li>`).join(''); $('doma').textContent = o.d;
@@ -199,8 +213,8 @@
   $('mvideo').onclick = () => prepni('video'); $('mpokus').onclick = $('kpokus').onclick = () => prepni('pokus');
   $('kznovu').onclick = () => { usek(-1); prehraj(true); };
   $('kkviz').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); $('kviz').scrollIntoView({ behavior: klid ? 'auto' : 'smooth' }); };
-  $('hlas').onclick = () => { hlas = !hlas; $('hlas').textContent = hlas ? 'Hlas zapnutý' : 'Hlas vypnutý'; $('hlas').setAttribute('aria-pressed', hlas); if (hraje) rekni(); };
-  $('tempo').onclick = () => { pomalu = !pomalu; $('tempo').setAttribute('aria-pressed', pomalu); $('tempo').textContent = pomalu ? 'Normálně' : 'Pomaleji'; if (hraje) rekni(); };
+  $('hlas').onclick = () => { hlas = !hlas; $('hlas').textContent = hlas ? 'Hlas zapnutý' : 'Hlas vypnutý'; $('hlas').setAttribute('aria-pressed', hlas); rychlost(); };
+  $('tempo').onclick = () => { pomalu = !pomalu; $('tempo').setAttribute('aria-pressed', pomalu); $('tempo').textContent = pomalu ? 'Normálně' : 'Pomaleji'; rychlost(); };
   if (!document.fullscreenEnabled) $('cela').hidden = true;
   $('cela').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else $('kino').requestFullscreen().catch(() => { $('cela').hidden = true; }); };
   addEventListener('keydown', e => { if (!o || rezim !== 'video' || e.target.closest('button,input,a')) return; if (e.key === ' ') { e.preventDefault(); prehraj(!hraje); } if (e.key === 'ArrowRight' && i + 1 < o.l.length) usek(i + 1); if (e.key === 'ArrowLeft' && i > -1) usek(min(i, o.l.length) - 1); osaKresli(); stavHraj(); });
